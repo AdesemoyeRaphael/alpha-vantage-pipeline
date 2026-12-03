@@ -1,5 +1,7 @@
 # Alpha Vantage Stock Data Pipeline
 
+[![CI](https://github.com/AdesemoyeRaphael/alpha-vantage-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/AdesemoyeRaphael/alpha-vantage-pipeline/actions/workflows/ci.yml)
+
 A daily, idempotent data pipeline orchestrated with Apache Airflow. It extracts daily stock market data from the Alpha Vantage API, lands it in raw form in S3, transforms it, and loads it into Snowflake — with retries, data quality checks, and a MERGE-based upsert so reruns never create duplicates.
 
 ## Architecture
@@ -102,8 +104,27 @@ Place `alpha_vantage.py` in your Airflow `dags/` folder. The DAG is scheduled `@
 |---|---|---|---|---|---|---|
 | 2026-07-24 | 213.40 | 215.10 | 212.80 | 214.75 | 48213000 | 0.63 |
 
+## Testing & CI
+
+Every push and pull request to `main` runs GitHub Actions, which executes:
+
+- **Unit tests** (`test_transform.py`, 9 tests): JSON parsing, percent-change maths (including negative moves), empty input, malformed JSON, and the data quality checks that reject empty DataFrames or nulls in `date`/`close`.
+- **DAG validation tests** (`test_dag_validity.py`, 6 tests): the DAG imports without errors, has no cycles, contains the expected tasks, has retries configured, and has catchup disabled.
+- **flake8 lint:** the build fails on syntax errors or undefined names.
+
+Run the tests locally:
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+PYTHONPATH=.:dags pytest -v
+```
+
 ## Possible extensions
 - Add `dbt` models on top of the Snowflake production table for downstream analytics
 - Add a `BranchPythonOperator` to skip the load and alert instead of failing outright on bad data
 - Add Slack/email alerting via `on_failure_callback`
 - Extend to multiple tickers using Dynamic Task Mapping over a ticker list
+
+## License
+
+MIT
